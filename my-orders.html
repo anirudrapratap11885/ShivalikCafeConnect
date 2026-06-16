@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - Shivalik Cafe</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Segoe UI',sans-serif; background:#f5f5f5; padding:20px; }
+        .header { background:white; padding:15px 25px; border-radius:12px; margin-bottom:25px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
+        .logo { font-size:22px; font-weight:bold; color:#e23744; }
+        .btn-back { padding:8px 18px; background:#e23744; color:white; border:none; border-radius:8px; cursor:pointer; text-decoration:none; font-size:14px; }
+        h1 { margin-bottom:20px; color:#333; }
+        .order-card { background:white; padding:20px; margin-bottom:15px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); border-left:4px solid #e23744; }
+        .order-card h3 { color:#e23744; margin-bottom:10px; }
+        .order-info { margin-bottom:5px; color:#555; font-size:14px; }
+        .status { font-weight:bold; }
+        .status-pending   { color:#ff9800; }
+        .status-preparing { color:#2196F3; }
+        .status-ready     { color:#4CAF50; }
+        .status-delivered { color:#9C27B0; }
+        .payment-verified { color:green; font-weight:bold; }
+        .payment-pending  { color:#ff9800; }
+        .items-list { margin-top:12px; background:#fafafa; padding:12px; border-radius:8px; }
+        .items-list ul { padding-left:20px; }
+        .items-list li { margin-bottom:4px; font-size:14px; color:#555; }
+        .empty-msg { text-align:center; padding:60px; color:#888; font-size:18px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="logo">Shivalik Cafe Connect</div>
+    <a href="menu.html" class="btn-back">← Back to Menu</a>
+</div>
+
+<h1>My Orders</h1>
+
+<div id="ordersContainer"></div>
+
+<script>
+
+if (localStorage.getItem("userRole") !== "student") {
+    alert("Please Login First");
+    window.location.href = "index.html";
+}
+
+const userId = Number(localStorage.getItem("userId"));
+
+async function loadOrders() {
+
+    try {
+
+        const response =
+            await fetch("http://localhost:5233/api/Orders");
+
+        const orders = await response.json();
+
+        const myOrders =
+            orders.filter(order => order.userId === userId);
+
+        const container =
+            document.getElementById("ordersContainer");
+
+        if (myOrders.length === 0) {
+
+            container.innerHTML =
+                '<div class="empty-msg">🛒 No orders found. Go order some food!</div>';
+
+            return;
+        }
+
+        container.innerHTML = "";
+
+        myOrders.reverse().forEach(order => {
+
+            const statusClass =
+                "status-" +
+                (order.status || "pending").toLowerCase();
+
+            const paymentClass =
+                order.paymentStatus === "Verified"
+                ? "payment-verified"
+                : "payment-pending";
+
+            container.innerHTML += `
+            <div class="order-card">
+                <h3>Order #${order.id}</h3>
+
+                <div class="order-info">
+                    💰 Total: ₹${order.totalAmount}
+                </div>
+
+                <div class="order-info">
+                    📋 Status:
+                    <span class="status ${statusClass}">
+                        ${order.status}
+                    </span>
+                </div>
+
+                <div class="order-info">
+                    💳 Payment:
+                    <span class="${paymentClass}">
+                        ${order.paymentStatus}
+                    </span>
+                </div>
+
+                <div class="order-info">
+                    🔢 UTR: ${order.utr || "N/A"}
+                </div>
+
+                <div class="order-info">
+                    ⏰ ${new Date(order.orderTime).toLocaleString()}
+                </div>
+
+            </div>`;
+        });
+
+    }
+    catch (error) {
+
+        console.error(error);
+
+        alert("Unable to load orders");
+
+    }
+}
+
+loadOrders();
+
+</script>
+
+</body>
+</html>

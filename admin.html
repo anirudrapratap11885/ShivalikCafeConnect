@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shivalik Cafe Admin Panel</title>
+<style>
+*{ margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',sans-serif; }
+body{ background:#f5f5f5; padding-top:90px; }
+.header{ position:fixed; top:0; left:0; width:100%; background:white; box-shadow:0 2px 10px rgba(0,0,0,0.1); z-index:100; padding:15px 30px; }
+.header-content{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+.logo{ font-size:24px; font-weight:bold; color:#e23744; }
+.btn-refresh, .btn-clear, .btn-logout {
+    padding:10px 20px; border:none; border-radius:8px; cursor:pointer; color:white; margin-left:10px;
+}
+.btn-refresh{ background:#e23744; }
+.btn-clear{ background:#333; }
+.btn-logout{ background:#ff9800; }
+.container{ max-width:1200px; margin:auto; padding:20px; }
+.stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; margin-bottom:30px; }
+.stat-card{ background:white; padding:25px; border-radius:15px; text-align:center; box-shadow:0 4px 10px rgba(0,0,0,0.08); }
+.stat-card h3{ color:#666; margin-bottom:10px; }
+.stat-card p{ font-size:32px; color:#e23744; font-weight:bold; }
+.section-box{ background:white; border-radius:15px; padding:25px; margin-bottom:30px; box-shadow:0 4px 10px rgba(0,0,0,0.08); }
+.section-box h2{ margin-bottom:20px; color:#333; }
+.form-row{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:15px; }
+.form-row input{ flex:1; min-width:150px; padding:10px 14px; border:1px solid #ddd; border-radius:8px; font-size:14px; outline:none; }
+.form-row input:focus{ border-color:#e23744; }
+.btn-add{ padding:10px 20px; background:#e23744; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:600; }
+.btn-add:hover{ background:#d62839; }
+.order-card{ background:white; border-radius:15px; padding:20px; margin-bottom:20px; box-shadow:0 4px 10px rgba(0,0,0,0.08); border-left:4px solid #e23744; }
+.order-header{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:20px; }
+.order-id{ font-size:18px; font-weight:bold; color:#e23744; }
+.order-info{ margin-top:6px; color:#555; font-size:14px; }
+.order-items{ margin-top:15px; background:#fafafa; padding:15px; border-radius:10px; }
+.order-items h4{ margin-bottom:10px; color:#333; }
+.order-items ul{ padding-left:20px; }
+.order-items li{ margin-bottom:5px; color:#555; }
+.status-select{ padding:8px 12px; border-radius:8px; border:1px solid #ccc; font-size:14px; }
+.empty{ text-align:center; padding:40px; color:#888; font-size:18px; }
+.menu-item-card{ background:#fafafa; border-radius:10px; padding:15px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+.menu-item-card h3{ font-size:16px; color:#333; }
+.menu-item-card p{ font-size:13px; color:#666; }
+.btn-edit{ padding:7px 14px; background:#2196F3; color:white; border:none; border-radius:6px; cursor:pointer; margin-right:5px; }
+.btn-delete{ padding:7px 14px; background:#f44336; color:white; border:none; border-radius:6px; cursor:pointer; }
+@media(max-width:768px){ .order-header{ flex-direction:column; } }
+</style>
+</head>
+<body>
+
+<header class="header">
+    <div class="header-content">
+        <div class="logo">Shivalik Cafe Admin</div>
+        <div>
+            <button class="btn-refresh" onclick="loadOrders()">🔄 Refresh</button>
+            <button class="btn-clear" onclick="clearOrders()">🗑 Clear Orders</button>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stat-card">
+            <h3>Total Orders</h3>
+            <p id="totalOrders">0</p>
+        </div>
+        <div class="stat-card">
+            <h3>Pending Orders</h3>
+            <p id="pendingOrders">0</p>
+        </div>
+        <div class="stat-card">
+            <h3>Total Sales</h3>
+            <p>₹<span id="totalSales">0</span></p>
+        </div>
+    </div>
+
+    <!-- Add Menu Item -->
+    <div class="section-box">
+        <h2>➕ Add New Menu Item</h2>
+        <div class="form-row">
+            <input type="text" id="foodName" placeholder="Food Name">
+            <input type="number" id="foodPrice" placeholder="Price (₹)">
+            <input type="text" id="foodCategory" placeholder="Category (snacks/main-course/beverages/desserts)">
+        </div>
+        <div class="form-row">
+            <input type="text" id="foodImage" placeholder="Image URL (https://...)">
+            <input type="text" id="foodDesc" placeholder="Description">
+            <button class="btn-add" onclick="addMenuItem()">Add Item</button>
+        </div>
+    </div>
+
+    <!-- Manage Menu -->
+    <div class="section-box">
+        <h2>🍽 Manage Menu</h2>
+        <div id="menuManagement"></div>
+    </div>
+
+    <!-- Orders -->
+    <div class="section-box">
+        <h2>📋 Orders</h2>
+        <div id="ordersContainer"></div>
+    </div>
+
+</div>
+
+<script>
+// Auth guard
+const token = localStorage.getItem("token");
+const role = localStorage.getItem("userRole");
+
+if (!token || role !== "admin") {
+    alert("Access Denied. Please login as admin.");
+    window.location.href = "index.html";
+}
+
+// =============================================
+// MENU MANAGEMENT
+// =============================================
+async function addMenuItem() {
+
+    const name = document.getElementById("foodName").value.trim();
+    const price = document.getElementById("foodPrice").value.trim();
+    const category = document.getElementById("foodCategory").value.trim();
+    const image = document.getElementById("foodImage").value.trim();
+    const desc = document.getElementById("foodDesc").value.trim();
+
+    if (!name || !price || !category) {
+        alert("Please fill in at least Name, Price and Category.");
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:5233/api/Menu",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    name: name,
+                    category: category,
+                    price: Number(price),
+                    description: desc || "Added by Admin",
+                    imageUrl: image || "https://via.placeholder.com/300x200?text=" + encodeURIComponent(name),
+                    foodType: "veg"
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert("Failed to add menu item");
+            return;
+        }
+
+        // Clear inputs
+        document.getElementById("foodName").value = "";
+        document.getElementById("foodPrice").value = "";
+        document.getElementById("foodCategory").value = "";
+        document.getElementById("foodImage").value = "";
+        document.getElementById("foodDesc").value = "";
+
+        alert("✅ Menu Item Added Successfully");
+
+        loadMenuManagement();
+
+    }
+    catch (error) {
+
+        console.error(error);
+
+        alert("Unable to connect to server");
+
+    }
+}
+
+async function deleteItem(id) {
+
+    if (!confirm("Delete this menu item?"))
+        return;
+
+    try {
+
+        const response = await fetch(
+            `http://localhost:5233/api/Menu/${id}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        if (!response.ok) {
+            alert("Delete failed");
+            return;
+        }
+
+        alert("Item deleted successfully");
+
+        loadMenuManagement();
+
+    }
+    catch (error) {
+
+        console.error(error);
+
+        alert("Unable to connect to server");
+
+    }
+}
+
+// function editItem(index) {
+//     let menuItems = JSON.parse(localStorage.getItem("menuItems")) || [];
+//     let item = menuItems[index];
+
+//     const newName = prompt("Food Name:", item.name);
+//     if (newName === null) return;
+
+//     const newPrice = prompt("Price:", item.price);
+//     if (newPrice === null) return;
+
+//     const newCategory = prompt("Category:", item.category);
+//     if (newCategory === null) return;
+
+//     const newImage = prompt("Image URL:", item.image);
+//     if (newImage === null) return;
+
+//     const newDesc = prompt("Description:", item.description);
+//     if (newDesc === null) return;
+
+//     item.name = newName;
+//     item.price = Number(newPrice);
+//     item.category = newCategory;
+//     item.image = newImage;
+//     item.description = newDesc;
+
+//     localStorage.setItem("menuItems", JSON.stringify(menuItems));
+//     alert("✅ Menu Updated Successfully");
+//     loadMenuManagement();
+// }
+
+async function loadMenuManagement() {
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:5233/api/Menu"
+        );
+
+        const menuItems = await response.json();
+
+        const container =
+            document.getElementById("menuManagement");
+
+        if (menuItems.length === 0) {
+
+            container.innerHTML =
+                '<p style="color:#888;">No menu items found.</p>';
+
+            return;
+        }
+
+        container.innerHTML = "";
+
+        menuItems.forEach(item => {
+
+            container.innerHTML += `
+            <div class="menu-item-card">
+
+                <div>
+                    <h3>${item.name}</h3>
+
+                    <p>
+                        ₹${item.price}
+                        &nbsp;|&nbsp;
+                        ${item.category}
+                    </p>
+
+                    <p style="font-size:12px;color:#999;">
+                        ${item.description || ''}
+                    </p>
+                </div>
+
+                <div>
+                    <button
+                        class="btn-delete"
+                        onclick="deleteItem(${item.id})">
+                        🗑 Delete
+                    </button>
+                </div>
+
+            </div>`;
+        });
+
+    }
+    catch (error) {
+
+        console.error(error);
+
+        alert("Unable to load menu items");
+
+    }
+}
+
+// =============================================
+// ORDERS
+// =============================================
+async function loadOrders() {
+    const response = await fetch("http://localhost:5233/api/Orders");
+    const orders = await response.json();
+    const container = document.getElementById("ordersContainer");
+    container.innerHTML = "";
+
+    let totalSales = 0;
+    let pendingOrders = 0;
+
+    document.getElementById("totalOrders").innerText = orders.length;
+
+    if (orders.length === 0) {
+        container.innerHTML = '<div class="empty">No Orders Yet</div>';
+        document.getElementById("pendingOrders").innerText = 0;
+        document.getElementById("totalSales").innerText = 0;
+        return;
+    }
+
+    orders.forEach((order, index) => {
+        totalSales += Number(order.total);
+        if (order.status === "Pending") pendingOrders++;
+
+        let itemsHTML = "<ul>";
+        if (order.items) {
+            order.items.forEach(item => {
+                itemsHTML += `<li>${item.itemName} × ${item.quantity} (₹${item.price * item.quantity})</li>`;
+            });
+        }
+        itemsHTML += "</ul>";
+
+        const paymentVerifiedHTML = order.paymentStatus === "Verified"
+            ? `<div style="color:green;font-weight:bold;margin-top:8px;">✓ Payment Verified</div>`
+            : `<button onclick="verifyPayment(${order.id})" style="margin-top:8px;padding:8px 14px;background:green;color:white;border:none;border-radius:6px;cursor:pointer;">✅ Approve Payment</button>`;
+
+        container.innerHTML += `
+        <div class="order-card">
+            <div class="order-header">
+                <div>
+                    <div class="order-id">${order.orderId}</div>
+                    <div class="order-info">👤 Student: <strong>${order.studentName}</strong></div>
+                    <div class="order-info">💰 Amount: ₹${order.totalAmount}</div>
+                    <div class="order-info">💳 Payment: ${order.paymentMethod}</div>
+                    <div class="order-info">📋 Payment Status: <strong>${order.paymentStatus || "Pending Verification"}</strong></div>
+                    <div class="order-info">🔢 UTR: ${order.utr || "N/A"}</div>
+                    <div class="order-info">⏰ ${order.orderTime}</div>
+                    ${paymentVerifiedHTML}
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;">
+                    <label style="font-size:13px;color:#666;">Order Status:</label>
+                    <select class="status-select" onchange="updateStatus(${order.id}, this.value)">
+                        <option value="Pending"   ${order.status === "Pending"   ? "selected" : ""}>⏳ Pending</option>
+                        <option value="Preparing" ${order.status === "Preparing" ? "selected" : ""}>👨‍🍳 Preparing</option>
+                        <option value="Ready"     ${order.status === "Ready"     ? "selected" : ""}>✅ Ready</option>
+                        <option value="Delivered" ${order.status === "Delivered" ? "selected" : ""}>🎉 Delivered</option>
+                    </select>
+                </div>
+            </div>
+            <div class="order-items">
+                <h4>Items Ordered:</h4>
+                ${itemsHTML}
+            </div>
+        </div>`;
+    });
+
+    document.getElementById("pendingOrders").innerText = pendingOrders;
+    document.getElementById("totalSales").innerText = totalSales;
+}
+
+// SINGLE verifyPayment function (BUG FIX: was duplicated before)
+async function verifyPayment(orderId) {
+
+    try {
+
+        const response = await fetch(
+            `http://localhost:5233/api/Orders/${orderId}/verify-payment`,
+            {
+                method: "PUT"
+            }
+        );
+
+        if (!response.ok) {
+            alert("Failed to verify payment");
+            return;
+        }
+
+        alert("✅ Payment Verified");
+
+        loadOrders();
+
+    }
+    catch (error) {
+
+        console.error(error);
+
+        alert("Server Error");
+
+    }
+}
+
+async function updateStatus(orderId, status) {
+
+    try {
+
+        const response = await fetch(
+            `http://localhost:5233/api/Orders/${orderId}/status`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(status)
+            }
+        );
+
+        if (!response.ok) {
+            alert("Failed to update status");
+            return;
+        }
+
+        loadOrders();
+
+    }
+    catch (error) {
+
+        console.error(error);
+
+        alert("Server Error");
+
+    }
+}
+
+function clearOrders() {
+    if (confirm("Are you sure you want to delete ALL orders? This cannot be undone.")) {
+        localStorage.removeItem("orders");
+        loadOrders();
+    }
+}
+
+function logout() {
+
+    if (!confirm("Are you sure you want to logout?"))
+        return;
+
+    localStorage.removeItem("token");
+    localStorage.removeItem("userRole");
+    localStorage.removeItem("userId");
+    localStorage.removeItem("userName");
+
+    window.location.href = "index.html";
+}
+
+// Auto-refresh when tab comes back into focus
+window.addEventListener("storage", loadOrders);
+window.addEventListener("focus", loadOrders);
+
+// Initial load
+loadOrders();
+loadMenuManagement();
+</script>
+
+</body>
+</html>

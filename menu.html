@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shivalik Cafe - Menu</title>
+    <link rel="stylesheet" href="menu-style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">Shivalik Cafe Connect</div>
+                <nav class="nav-menu">
+                    <a href="#" class="nav-link active">Menu</a>
+                    <a href="my-orders.html" class="nav-link">My Orders</a>
+                    <a href="#" class="nav-link" id="cartNavLink">Cart (<span id="cartCount">0</span>)</a>
+                </nav>
+                <div class="user-section">
+                    <span class="welcome-text" id="welcomeText">Welcome, User!</span>
+                    <button class="btn-logout" id="logoutBtn">Logout</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Search and Filter Section -->
+    <section class="search-section">
+        <div class="container">
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="Search for food items...">
+                <button class="btn-search">🔍</button>
+            </div>
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-category="all">All</button>
+                <button class="filter-btn" data-category="snacks">Snacks</button>
+                <button class="filter-btn" data-category="main-course">Main Course</button>
+                <button class="filter-btn" data-category="beverages">Beverages</button>
+                <button class="filter-btn" data-category="desserts">Desserts</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Menu Items Grid -->
+    <section class="menu-section">
+        <div class="container">
+            <h2 class="section-title">Our Menu</h2>
+            <div class="menu-grid" id="menuGrid"></div>
+        </div>
+    </section>
+
+    <!-- Cart Sidebar -->
+    <div class="cart-sidebar" id="cartSidebar">
+        <div class="cart-header">
+            <h3>Your Cart</h3>
+            <button class="close-cart" id="closeCart">&times;</button>
+        </div>
+        <div class="cart-items" id="cartItems">
+            <p class="empty-cart">Your cart is empty</p>
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total">
+                <span>Total:</span>
+                <span class="total-amount">₹<span id="totalAmount">0</span></span>
+            </div>
+            <button class="btn-checkout" id="checkoutBtn">Proceed to Checkout</button>
+        </div>
+    </div>
+
+    <!-- Floating Cart Button -->
+    <button class="floating-cart-btn" id="floatingCart">
+        <span class="cart-icon">🛒</span>
+        <span class="cart-badge" id="cartBadge">0</span>
+    </button>
+
+    <!-- Payment Popup -->
+    <div id="paymentPopup" style="
+        display:none;
+        position:fixed;
+        top:0; left:0;
+        width:100%; height:100%;
+        background:rgba(0,0,0,0.7);
+        justify-content:center;
+        align-items:center;
+        z-index:9999;">
+
+        <div style="
+            background:white;
+            padding:25px;
+            border-radius:15px;
+            text-align:center;
+            max-width:370px;
+            width:90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+
+            <h2 style="color:#e23744; margin-bottom:10px;">Scan & Pay</h2>
+            <p style="color:#666; margin-bottom:15px;">Scan the QR code and complete your payment</p>
+
+            <img src="qr.jpg" alt="UPI QR Code" width="220" style="border-radius:10px; border:2px solid #eee;">
+
+            <br><br>
+
+            <p style="font-size:13px; color:#888; margin-bottom:15px;">
+                After payment, click "I Have Paid" and enter your Transaction ID
+            </p>
+
+            <button id="paidBtn" style="
+                padding:12px 25px;
+                background:#e23744;
+                color:white;
+                border:none;
+                border-radius:8px;
+                cursor:pointer;
+                font-size:15px;
+                font-weight:600;
+                margin-right:10px;">
+                I Have Paid
+            </button>
+
+            <button onclick="closePaymentPopup()" style="
+                padding:12px 20px;
+                background:#666;
+                color:white;
+                border:none;
+                border-radius:8px;
+                cursor:pointer;
+                font-size:15px;">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <script src="menu-script.js"></script>
+</body>
+</html>

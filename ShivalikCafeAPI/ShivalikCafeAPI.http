@@ -1,0 +1,6 @@
+@ShivalikCafeAPI_HostAddress = http://localhost:5233
+
+GET {{ShivalikCafeAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
